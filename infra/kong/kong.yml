@@ -1,0 +1,17 @@
+_format_version: "3.0"
+_transform: true
+
+services:
+  - name: backend
+    url: http://backend:8000
+    routes:
+      - name: backend-api
+        paths:
+          - /api
+        strip_path: false
+      - name: backend-docs
+        paths:
+          - /docs
+          - /openapi.json
+          - /redoc
+        strip_path: false

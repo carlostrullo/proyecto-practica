@@ -1,0 +1,94 @@
+{
+  "realm": "altinea",
+  "enabled": true,
+  "displayName": "Altinea Growth Partner",
+  "displayNameHtml": "Altinea Growth Partner",
+  "loginTheme": "altinea",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "es",
+    "en"
+  ],
+  "defaultLocale": "es",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "admin",
+        "description": "Platform administrators"
+      },
+      {
+        "name": "analyst",
+        "description": "Reporting operators"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "altinea-frontend",
+      "name": "Altinea Frontend",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "roles",
+        "profile",
+        "email"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "admin.altinea",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Altinea",
+      "lastName": "Admin",
+      "email": "admin@altinea.local",
+      "realmRoles": [
+        "admin"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Admin123!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "analyst.altinea",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Altinea",
+      "lastName": "Analyst",
+      "email": "analyst@altinea.local",
+      "realmRoles": [
+        "analyst"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Analyst123!",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

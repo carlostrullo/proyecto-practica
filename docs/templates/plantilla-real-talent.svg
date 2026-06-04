@@ -1,0 +1,10 @@
+<svg width="1600" height="900" viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg" data-template-name="Real Talent" data-template-font-heading="Georgia" data-template-font-body="Nunito Sans" data-template-font-label="Montserrat" data-template-bg-start="#F6F3EC" data-template-bg-end="#EEE9E0" data-template-bg-glow="rgba(72, 62, 56, 0.12)" data-template-text="#3B3633" data-template-muted="#8B8580" data-template-accent="#3B3633" data-template-accent-secondary="#B6AFA8" data-template-surface="rgba(255, 255, 255, 0.7)" data-template-surface-strong="rgba(255, 255, 255, 0.92)" data-template-pill="rgba(255, 255, 255, 0.88)" data-template-card="rgba(255, 255, 255, 0.8)" data-template-border="rgba(59, 54, 51, 0.16)" data-template-seal-text="#FFFFFF">
+  <rect width="1600" height="900" rx="46" fill="#F6F3EC"/>
+  <text x="110" y="185" font-family="Georgia, serif" font-size="112" font-weight="400" letter-spacing="-5" fill="#3B3633">Real Talent.</text>
+  <text x="118" y="265" font-family="Montserrat, Arial, sans-serif" font-size="30" letter-spacing="18" fill="#9A948E">ESTUDIO CREATIVO</text>
+  <text x="110" y="410" font-family="Montserrat, Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="6" fill="#3B3633">TITULO DEL REPORTE</text>
+  <text x="110" y="470" font-family="Nunito Sans, Arial, sans-serif" font-size="26" fill="#6F6862">Periodo / Moneda / Objetivo principal</text>
+  <circle cx="1280" cy="410" r="130" fill="#3B3633"/>
+  <text x="1280" y="398" text-anchor="middle" font-family="Georgia, serif" font-size="54" font-weight="700" fill="#FFFFFF">00K</text>
+  <text x="1280" y="444" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">Alcance general</text>
+</svg>
