@@ -38,7 +38,7 @@ export function StudioLayout({
   children: React.ReactNode;
 }) {
   const location = useLocation();
-  const isWorkspaceLight = ["/dashboard", "/clients", "/reports"].includes(
+  const isWorkspaceLight = ["/dashboard", "/clients", "/leads", "/reports"].includes(
     location.pathname,
   );
 
@@ -57,6 +57,11 @@ export function StudioLayout({
       eyebrow: "Altinea / Reportes",
       title: "Reportes",
       copy: "Plantillas, corridas y edicion final.",
+    },
+    "/leads": {
+      eyebrow: "Altinea / Precalificacion",
+      title: "Leads",
+      copy: "Intake comercial, scoring y alertas internas.",
     },
   };
 
@@ -97,7 +102,7 @@ export function StudioLayout({
           </div>
 
           <p className="studio-sidebar__copy">
-            Reportes automaticos y manuales para clientes de Altinea.
+            Reportes y precalificacion comercial para clientes de Altinea.
           </p>
 
           <nav className="studio-nav">
@@ -128,6 +133,15 @@ export function StudioLayout({
             >
               <span>RP</span>
               Reportes
+            </NavLink>
+            <NavLink
+              className={({ isActive }) =>
+                `studio-nav__item${isActive ? " is-active" : ""}`
+              }
+              to="/leads"
+            >
+              <span>LD</span>
+              Leads
             </NavLink>
           </nav>
 

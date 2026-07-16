@@ -256,6 +256,24 @@ function toDateInputValue(value: Date) {
   return value.toISOString().slice(0, 10);
 }
 
+function isValidDateInput(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const parsed = new Date(`${value}T00:00:00`);
+  return !Number.isNaN(parsed.getTime()) && value === toDateInputValue(parsed);
+}
+
+function getReportDateError(since: string, until: string) {
+  if (!isValidDateInput(since) || !isValidDateInput(until)) {
+    return "Selecciona fechas validas para generar reportes.";
+  }
+  if (since > until) {
+    return "La fecha inicial no puede ser posterior a la fecha final.";
+  }
+  return null;
+}
+
 function getDefaultReportSince() {
   const today = new Date();
   return toDateInputValue(new Date(today.getFullYear(), today.getMonth(), 1));
@@ -1011,6 +1029,8 @@ function requiresPlatformLogin(value: string | null) {
 
 export function ReportsPage({ auth }: { auth: AuthActions }) {
   const reportDocumentRef = useRef<HTMLDivElement | null>(null);
+  const reportSinceInputRef = useRef<HTMLInputElement | null>(null);
+  const reportUntilInputRef = useRef<HTMLInputElement | null>(null);
   const [connections, setConnections] = useState<ClientRecord[]>([]);
   const [connectionLabels, setConnectionLabels] = useState<Record<number, string>>({});
   const [reports, setReports] = useState<ReportHistoryRecord[]>([]);
@@ -1164,9 +1184,24 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
     connections.find((connection) => connection.id === selectedConnectionId) ?? null;
   const importedClients = metaOverview?.ad_accounts ?? [];
   const reconnectIsVisible = needsReconnect || requiresPlatformLogin(error);
+  const reportDateError = getReportDateError(reportSince, reportUntil);
+
+  const openDatePicker = (input: HTMLInputElement | null) => {
+    if (!input) {
+      return;
+    }
+
+    input.focus();
+    const pickerInput = input as HTMLInputElement & { showPicker?: () => void };
+    try {
+      pickerInput.showPicker?.();
+    } catch {
+      input.click();
+    }
+  };
 
   const loadStoredReports = async () => {
-    if (!selectedConnection || importedClients.length === 0) {
+    if (!selectedConnection || importedClients.length === 0 || reportDateError) {
       setReportResults([]);
       return;
     }
@@ -1244,7 +1279,7 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
       ? Array.from(reportDocument.querySelectorAll<HTMLElement>(".reports-v2__report-slide"))
       : [];
 
-    if (!slideElements.length) {
+    if (!slideElements.length || !reportDocument) {
       setError("Abre el reporte para exportar sus laminas.");
       return;
     }
@@ -1257,6 +1292,13 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
       if (document.fonts?.ready) {
         await document.fonts.ready;
       }
+
+      reportDocument.classList.add("is-exporting-report-clean");
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => resolve());
+        });
+      });
 
       const slideWidth = 13.333;
       const slideHeight = 7.5;
@@ -1313,6 +1355,7 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
           : "No se pudo exportar el reporte.";
       setError(message);
     } finally {
+      reportDocument?.classList.remove("is-exporting-report-clean");
       setExportingReportId(null);
       setExportingPptxMode(null);
     }
@@ -1409,14 +1452,6 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
           rectRadius: 0.18,
           fill: { color: colors.bg2, transparency: 68 },
           line: { color: colors.bg2, transparency: 100 },
-        });
-        addText(slide, "ALTINEA", content.right - 0.92, content.bottom - 0.08, 0.82, 0.16, {
-          fontFace: fonts.label,
-          fontSize: 5.2,
-          bold: true,
-          color: colors.muted,
-          transparency: 42,
-          charSpace: 1,
         });
       };
       const addHeader = (
@@ -1875,6 +1910,7 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
           })
           .filter((overlay) => overlay.text && overlay.width > 1 && overlay.height > 1);
       };
+      reportDocument.classList.add("is-exporting-report-clean");
       const wideDetailSlides = slideElements.filter((slideElement) =>
         Boolean(slideElement.querySelector(".reports-v2__ad-grid")),
       );
@@ -1949,13 +1985,29 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
         });
 
         item.overlays.forEach((overlay) => {
-          slide.addText(overlay.text, {
-            x: placement.x + overlay.left * scaleX,
+          const overlayText = overlay.text.trim();
+          const isMetricValue =
+            /\d/.test(overlayText) && /^[\s\d.,%$USDCOPkKmM]+$/.test(overlayText);
+          const isVisuallySingleLine = overlay.height <= overlay.fontSizePx * 1.45;
+          const shouldKeepSingleLine =
+            isVisuallySingleLine && (isMetricValue || overlay.fontSizePx >= 28);
+          const rawX = placement.x + overlay.left * scaleX;
+          const rawWidth = Math.max(0.08, overlay.width * scaleX + 0.01);
+          const widthBoost = shouldKeepSingleLine ? (isMetricValue ? 1.85 : 1.28) : 1.06;
+          const textWidth = Math.min(slideWidth, rawWidth * widthBoost + 0.02);
+          const textX =
+            overlay.align === "center"
+              ? Math.max(0, Math.min(slideWidth - textWidth, rawX - (textWidth - rawWidth) / 2))
+              : overlay.align === "right"
+                ? Math.max(0, rawX - (textWidth - rawWidth))
+                : rawX;
+          const textOptions = {
+            x: textX,
             y: placement.y + overlay.top * scaleY,
-            w: Math.max(0.08, overlay.width * scaleX + 0.01),
-            h: Math.max(0.08, overlay.height * scaleY + 0.03),
+            w: textWidth,
+            h: Math.max(0.08, overlay.height * scaleY * (shouldKeepSingleLine ? 1.16 : 1.06) + 0.03),
             margin: 0,
-            fit: "shrink",
+            fit: "shrink" as const,
             breakLine: false,
             fontFace: overlay.fontFamily,
             fontSize: Math.max(3, overlay.fontSizePx * 72 * scaleY),
@@ -1963,9 +2015,12 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
             bold: overlay.bold,
             italic: overlay.italic,
             align: overlay.align,
-            valign: "top",
+            valign: "top" as const,
             transparency: Math.round((1 - Math.min(1, Math.max(0, overlay.opacity))) * 100),
-          });
+            ...(shouldKeepSingleLine ? { wrap: false } : {}),
+          };
+
+          slide.addText(overlay.text, textOptions);
         });
       });
 
@@ -1983,6 +2038,10 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
           : "No se pudo exportar el reporte editable.";
       setError(message);
     } finally {
+      reportDocument?.classList.remove("is-exporting-report-clean", "is-exporting-editable-textless");
+      reportDocument?.querySelectorAll<HTMLElement>(".is-exporting-editable-wide-detail").forEach((slideElement) => {
+        slideElement.classList.remove("is-exporting-editable-wide-detail");
+      });
       setExportingReportId(null);
       setExportingPptxMode(null);
     }
@@ -2088,6 +2147,11 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
       return;
     }
 
+    if (reportDateError) {
+      setError(reportDateError);
+      return;
+    }
+
     const requestedAccountIds = Array.from(new Set(accountIds));
 
     if (requestedAccountIds.length === 0) {
@@ -2118,6 +2182,7 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
       });
 
       const firstReport = payload.results.find((item) => item.report)?.report ?? null;
+      const firstResultError = payload.results.find((item) => item.error)?.error ?? null;
       const generatedTemplates = payload.results.reduce<Record<number, ReportTemplateAsset>>((accumulator, item) => {
         if (item.report && templateAssetsByAccount[item.ad_account_id]) {
           accumulator[item.report.id] = templateAssetsByAccount[item.ad_account_id];
@@ -2131,11 +2196,15 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
         ...generatedTemplates,
       }));
       setNeedsReconnect(payload.needs_reconnect);
-      setFeedback(
-        `${payload.generated_count} reportes generados. ${payload.failed_count} quedaron pendientes.`,
-      );
+      if (payload.generated_count > 0) {
+        setFeedback(
+          `${payload.generated_count} reportes generados. ${payload.failed_count} quedaron pendientes.`,
+        );
+      } else {
+        setFeedback(null);
+        setError(firstResultError ?? "No se pudo generar ningun reporte para las cuentas seleccionadas.");
+      }
       await loadReports();
-      await loadStoredReports();
     } catch (requestError) {
       const message =
         requestError instanceof Error
@@ -2209,27 +2278,69 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
                 ))}
               </select>
             </label>
-            <label className="reports-v2__field">
+            <label className="reports-v2__field reports-v2__field--date">
               <span>Desde</span>
-              <input
-                type="date"
-                value={reportSince}
-                onChange={(event) => {
-                  setReportSince(event.target.value);
-                }}
-              />
+              <div className="reports-v2__date-control">
+                <input
+                  ref={reportSinceInputRef}
+                  type="date"
+                  value={reportSince}
+                  aria-invalid={Boolean(reportDateError)}
+                  onChange={(event) => {
+                    setReportSince(event.target.value);
+                    setReportResults([]);
+                    setOpenReport(null);
+                    setFeedback(null);
+                    setError(null);
+                  }}
+                />
+                <button
+                  type="button"
+                  className="reports-v2__date-picker-button"
+                  onClick={() => {
+                    openDatePicker(reportSinceInputRef.current);
+                  }}
+                  aria-label="Abrir calendario desde"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 2v3M17 2v3M4 9h16M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" />
+                  </svg>
+                </button>
+              </div>
             </label>
-            <label className="reports-v2__field">
+            <label className="reports-v2__field reports-v2__field--date">
               <span>Hasta</span>
-              <input
-                type="date"
-                value={reportUntil}
-                onChange={(event) => {
-                  setReportUntil(event.target.value);
-                }}
-              />
+              <div className="reports-v2__date-control">
+                <input
+                  ref={reportUntilInputRef}
+                  type="date"
+                  value={reportUntil}
+                  aria-invalid={Boolean(reportDateError)}
+                  onChange={(event) => {
+                    setReportUntil(event.target.value);
+                    setReportResults([]);
+                    setOpenReport(null);
+                    setFeedback(null);
+                    setError(null);
+                  }}
+                />
+                <button
+                  type="button"
+                  className="reports-v2__date-picker-button"
+                  onClick={() => {
+                    openDatePicker(reportUntilInputRef.current);
+                  }}
+                  aria-label="Abrir calendario hasta"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 2v3M17 2v3M4 9h16M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" />
+                  </svg>
+                </button>
+              </div>
             </label>
           </div>
+
+          {reportDateError ? <div className="reports-v2__date-warning">{reportDateError}</div> : null}
 
           <label className="reports-v2__checkbox-field">
             <input
@@ -2347,7 +2458,7 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
                           onClick={() => {
                             void generateReports([account.id]);
                           }}
-                          disabled={isGenerating}
+                          disabled={isGenerating || Boolean(reportDateError)}
                         >
                           {isAccountGenerating ? "Generando..." : "Generar"}
                         </button>
@@ -2413,7 +2524,7 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
               onClick={() => {
                 void generateReports(selectedAccountIds);
               }}
-              disabled={!selectedConnection || isGenerating || isLoadingMeta}
+              disabled={!selectedConnection || isGenerating || isLoadingMeta || Boolean(reportDateError)}
             >
               {isGenerating ? "Generando..." : "Generar seleccionados"}
             </button>
@@ -2423,7 +2534,7 @@ export function ReportsPage({ auth }: { auth: AuthActions }) {
               onClick={() => {
                 void generateReports(importedClients.map((account) => account.id));
               }}
-              disabled={!selectedConnection || isGenerating || isLoadingMeta || !importedClients.length}
+              disabled={!selectedConnection || isGenerating || isLoadingMeta || Boolean(reportDateError) || !importedClients.length}
             >
               Generar todos
             </button>

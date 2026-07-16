@@ -24,7 +24,7 @@ export type AuthActions = {
   primaryIdentity: string;
   sessionEmail: string | null;
   sessionStatusLabel: string;
-  getAccessToken: () => Promise<string | null>;
+  getAccessToken: (minValidity?: number) => Promise<string | null>;
   handleFetchSession: () => Promise<void>;
   handleLogin: (targetPath?: string) => Promise<void>;
   handleLogout: (targetPath?: string) => Promise<void>;

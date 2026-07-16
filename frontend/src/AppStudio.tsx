@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 
 import { keycloak } from "./lib/keycloak";
+import { LeadsPage } from "./studio/LeadsPage";
 import { LoginPage, WelcomePage } from "./studio/PublicPages";
 import { ReportsPage } from "./studio/ReportsPage";
 import { ProtectedRoute, StudioLayout } from "./studio/StudioLayout";
@@ -79,12 +80,12 @@ function AppStudio() {
     });
   };
 
-  const getAccessToken = async () => {
+  const getAccessToken = async (minValidity = 60) => {
     if (!keycloak.authenticated) {
       return null;
     }
 
-    await keycloak.updateToken(60);
+    await keycloak.updateToken(minValidity);
     return keycloak.token ?? null;
   };
 
@@ -185,6 +186,16 @@ function AppStudio() {
             <ProtectedRoute auth={auth}>
               <StudioLayout auth={auth}>
                 <ClientsPage auth={auth} />
+              </StudioLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/leads"
+          element={
+            <ProtectedRoute auth={auth}>
+              <StudioLayout auth={auth}>
+                <LeadsPage auth={auth} />
               </StudioLayout>
             </ProtectedRoute>
           }
