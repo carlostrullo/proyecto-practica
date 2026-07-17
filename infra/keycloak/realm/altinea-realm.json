@@ -37,10 +37,10 @@
       "implicitFlowEnabled": false,
       "serviceAccountsEnabled": false,
       "redirectUris": [
-        "http://localhost:3000/*"
+        "${ALTINEA_FRONTEND_REDIRECT_URI}"
       ],
       "webOrigins": [
-        "http://localhost:3000"
+        "${ALTINEA_FRONTEND_WEB_ORIGIN}"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256"
@@ -67,8 +67,8 @@
       "credentials": [
         {
           "type": "password",
-          "value": "Admin123!",
-          "temporary": false
+          "value": "${ALTINEA_INITIAL_ADMIN_PASSWORD}",
+          "temporary": true
         }
       ]
     },
@@ -85,8 +85,8 @@
       "credentials": [
         {
           "type": "password",
-          "value": "Analyst123!",
-          "temporary": false
+          "value": "${ALTINEA_INITIAL_ANALYST_PASSWORD}",
+          "temporary": true
         }
       ]
     }

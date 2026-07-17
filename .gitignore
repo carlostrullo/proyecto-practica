@@ -18,6 +18,7 @@ coverage/
 /*.xlsx
 /*.xlsm
 /*.xlsb
+/*.dump
 
 .idea/
 .vscode/

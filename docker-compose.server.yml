@@ -2,6 +2,8 @@ services:
   keycloak:
     command: start --import-realm
     environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       KC_HTTP_ENABLED: "true"
       KC_HOSTNAME: https://${KEYCLOAK_PUBLIC_HOSTNAME}
       KC_HOSTNAME_PORT: "443"
@@ -17,4 +19,3 @@ services:
       - run
       - --token
       - ${CLOUDFLARE_TUNNEL_TOKEN}
-
